@@ -1,19 +1,20 @@
 package org.ikigaidigital;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class TimeDeposit {
     private int id;
     private String planType;
-    private Double balance;
+    private BigDecimal balance;
     private LocalDate openedDate;
     private LocalDate lastInterestAppliedDate;
 
-    public TimeDeposit(int id, String planType, Double balance, LocalDate openedDate) {
+    public TimeDeposit(int id, String planType, BigDecimal balance, LocalDate openedDate) {
         this(id, planType, balance, openedDate, null);
     }
 
-    public TimeDeposit(int id, String planType, Double balance, LocalDate openedDate,
+    public TimeDeposit(int id, String planType, BigDecimal balance, LocalDate openedDate,
                        LocalDate lastInterestAppliedDate) {
         this.id = id;
         this.planType = planType;
@@ -28,7 +29,7 @@ public class TimeDeposit {
         return planType;
     }
 
-    public Double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 
@@ -40,7 +41,7 @@ public class TimeDeposit {
         return lastInterestAppliedDate;
     }
 
-    public void setBalance(Double balance) {
+    public void setBalance(BigDecimal balance) {
         this.balance = balance;
     }
 

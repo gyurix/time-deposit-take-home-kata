@@ -1,5 +1,7 @@
-package org.ikigaidigital;
+package org.ikigaidigital.services;
 
+import org.ikigaidigital.entities.TimeDeposit;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -9,12 +11,13 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class TimeDepositCalculatorTest {
 
     private static final LocalDate OPENED = LocalDate.of(2024, 1, 1);
 
-    private final TimeDepositCalculator calculator = new TimeDepositCalculator();
+    private final TimeDepositCalculator calculator = new TimeDepositCalculator(List.of(InterestPlan.values()));
 
     @ParameterizedTest(name = "{0} {1} aged {2} days -> balance {4}, last applied {5}")
     @CsvSource(nullValues = "null", value = {
@@ -62,5 +65,68 @@ class TimeDepositCalculatorTest {
         IntStream.range(0, credits).forEach(_ -> calculator.updateBalance(List.of(deposit), OPENED.plusDays(31)));
 
         assertThat(deposit.getBalance()).isEqualTo(expectedBalance).isNotEqualByComparingTo(referenceBalance);
+    }
+
+    @ParameterizedTest(name = "{0} aged {1} days -> credited {2}")
+    @CsvSource({
+            "basic,   31, true",
+            "basic,   30, false",
+            "premium, 46, true",
+            "gold,   400, false"
+    })
+    void reportsWhetherItCreditedTheDeposit(String planType, int ageInDays, boolean expectedCredited) {
+        TimeDeposit deposit = new TimeDeposit(1, planType, new BigDecimal("1000.00"), OPENED, null);
+
+        assertThat(calculator.updateBalance(deposit, OPENED.plusDays(ageInDays))).isEqualTo(expectedCredited);
+    }
+
+    @ParameterizedTest(name = "{0} last applied {1}, as of {2} -> due {3}")
+    @CsvSource(nullValues = "null", value = {
+            "basic,   null,       2024-03-15, true",
+            "basic,   2024-02-29, 2024-03-01, true",
+            "basic,   2024-03-01, 2024-03-31, false",
+            "basic,   2024-04-01, 2024-03-15, false",
+            "premium, 2023-12-31, 2024-01-01, true",
+            "gold,    null,       2024-03-15, false",
+            "Basic,   null,       2024-03-15, false"
+    })
+    void creditsEachDepositAtMostOncePerCalendarMonth(String planType, LocalDate lastInterestAppliedDate,
+                                                       LocalDate asOfDate, boolean expectedDue) {
+        TimeDeposit deposit = new TimeDeposit(1, planType, new BigDecimal("1000.00"), OPENED, lastInterestAppliedDate);
+
+        assertThat(calculator.isDue(deposit, asOfDate)).isEqualTo(expectedDue);
+    }
+
+    @ParameterizedTest(name = "tiered {0} -> balance {1}, last applied {2}")
+    @CsvSource(nullValues = "null", value = {
+            "4999.99, 4999.99, null",
+            "5000.00, 5012.35, 2024-03-01"
+    })
+    void appliesTheInterestPolicyRegisteredForThePlanType(BigDecimal balance, BigDecimal expectedBalance,
+                                                          LocalDate expectedLastInterestAppliedDate) {
+        InterestPolicy tiered = new InterestPolicy() {
+
+            @Override
+            public String planType() {
+                return "tiered";
+            }
+
+            @Override
+            public BigDecimal interest(TimeDeposit deposit, LocalDate asOfDate) {
+                return deposit.getBalance().compareTo(new BigDecimal("5000")) >= 0 ? new BigDecimal("12.345") : BigDecimal.ZERO;
+            }
+        };
+        TimeDeposit deposit = new TimeDeposit(1, "tiered", balance, OPENED, null);
+
+        new TimeDepositCalculator(List.of(tiered)).updateBalance(List.of(deposit), OPENED.plusDays(60));
+
+        assertThat(deposit.getBalance()).isEqualTo(expectedBalance);
+        assertThat(deposit.getLastInterestAppliedDate()).isEqualTo(expectedLastInterestAppliedDate);
+    }
+
+    @Test
+    void rejectsTwoPoliciesForOnePlanType() {
+        assertThatIllegalStateException()
+                .isThrownBy(() -> new TimeDepositCalculator(List.of(InterestPlan.BASIC, InterestPlan.BASIC)));
     }
 }

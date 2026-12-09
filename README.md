@@ -1,142 +1,103 @@
-# Time Deposit Refactoring Kata - Take-Home Assignment
+# Time Deposit API
 
-## Background
+My Java solution to the [time deposit kata](ORIGINAL-TASK.md). The bank's existing interest calculator keeps its
+results and now sits behind a REST API with exactly two endpoints, backed by PostgreSQL.
 
-At XA Bank, a junior developer implemented the domain logic for a time deposit (savings)
-product. The calculation **works correctly and is running in production**. What is missing is
-everything around it: there is no API and no persistence.
+- **Same results as the original calculator**, proven by tests with fixed expected numbers at every age limit.
+- **Interest is paid at most once a month per deposit**, so a retried, repeated or parallel update never pays twice.
+- **Exact money**: decimals everywhere, never floating point.
+- **Ready to run**: a tested native binary on every release, Docker Compose for a full local setup, and CI on every
+  push.
 
-Your job is to build that missing layer around the existing calculator.
+## How to read this project
 
-The existing `TimeDepositCalculator.updateBalance` method is **functioning correctly** in
-production; keep its behaviour unchanged.
+| Start with | What you find |
+|------------|---------------|
+| [ORIGINAL-TASK.md](ORIGINAL-TASK.md) | The assignment, unchanged |
+| [ASSUMPTIONS.md](ASSUMPTIONS.md) | Every open point of the brief, what I decided and why, with links to the code and the test for each |
+| [java/README.md](java/README.md) | Build options, settings, error codes, architecture, the balance update step by step, the test suite |
+| [java/openapi.yaml](java/openapi.yaml) | The API contract; a test fails if it no longer matches the code |
+| [java/PERFORMANCE.md](java/PERFORMANCE.md) | Load tests: up to 1,000,000 deposits, latency, memory |
+| [AI_USAGE.md](AI_USAGE.md) | How I used AI: setup, models, turns and tokens |
 
-The starter projects in this repository are that developer's original code, and **the code is
-the source of truth**. The description below is here to help you understand what it does — if
-the words and the code ever disagree, the code wins.
+To walk through the code, follow the "High importance" table in [ASSUMPTIONS.md](ASSUMPTIONS.md): every row links
+straight to the lines that implement it and to the test that proves it.
 
-## Starters
+## Run it
 
-The same calculator is provided in five languages. **Pick exactly ONE** and build your solution
-in it.
+### Option 1: one script (installs what it needs)
 
-| Folder | Language | Build / test |
-|--------|----------|--------------|
-| `java/` | Java | `mvn test` |
-| `kotlin/` | Kotlin | `mvn test` |
-| `c#/` | C# | `dotnet test c#/time-deposit-kata-net.sln` |
-| `python/` | Python | `python3 -m unittest` (run from `python/`) |
-| `typescript/` | TypeScript | `yarn test` (this starts Jest in watch mode — press `q` to quit) |
+```bash
+./scripts/runWithData.sh   # sample data and Swagger UI, with a fresh database on every start
+./scripts/run.sh           # an empty database that keeps its data between runs
+./scripts/runTests.sh      # every test; needs Docker, which the tests use to start PostgreSQL
+```
 
-Prerequisites: JDK 17 for `java/` and `kotlin/` (run `mvn` from inside those folders), .NET 9 for
-`c#/`, Node 16+ for `typescript/`, Python 3 for `python/`.
+On first use, the scripts download JDK 25 (the GraalVM that CI uses, unless a JDK 25 is installed already) and
+PostgreSQL 18 into `.tools/`, each checked against a pinned checksum. Running needs no Docker and no root rights,
+on Linux x86-64 or ARM64 and on macOS with Apple silicon. Ctrl+C stops the service and its database.
 
-Java is the reference implementation. If a port of the calculator ever disagrees with the Java
-numbers, **Java defines what is correct**.
+### Option 2: download the release (nothing to build)
 
-## Existing behaviour (what the code does)
+You need Docker for PostgreSQL, plus either Linux x86-64 with glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9
+or later) for the native binary, or Java 25 for the jar.
 
-`TimeDepositCalculator.updateBalance` takes the list of time deposits and an as-of date, and
-updates each deposit's balance in place.
+```bash
+docker run -d --name timedeposits -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_DB=timedeposits -e POSTGRES_USER=timedeposits -e POSTGRES_PASSWORD=timedeposits \
+  postgres:18-alpine
 
-All rates are **annual**. The plan rules are:
+curl -LO https://github.com/gyurix/time-deposit-take-home-kata/releases/download/v1.0.0/time-deposit-kata-v1.0.0-linux-x86_64
+chmod +x time-deposit-kata-v1.0.0-linux-x86_64
+./time-deposit-kata-v1.0.0-linux-x86_64 --spring.profiles.active=demo
+```
 
-| Plan type (`planType`) | Annual rate | Earns interest when |
-|------------------------|-------------|---------------------|
-| `basic` | 1% | age > 30 days |
-| `student` | 3% | 30 < age < 366 days |
-| `premium` | 5% | age > 45 days |
-| anything else | — | never |
+On any other system, download `time-deposit-kata-v1.0.0.jar` from the same
+[release](https://github.com/gyurix/time-deposit-take-home-kata/releases/tag/v1.0.0) and run
+`java -jar time-deposit-kata-v1.0.0.jar --spring.profiles.active=demo`. `SHA256SUMS` lists the files' checksums.
 
-- **Age** is the number of whole days between a deposit's `openedDate` and the as-of date.
-- Each call adds one month of interest to the balance: `balance × annualRate / 12`.
-- The interest is **rounded to 2 decimal places with half-up rounding** — in the Java reference
-  `new BigDecimal(interest).setScale(2, RoundingMode.HALF_UP)` — and then added to the balance.
-- No plan earns anything while **age ≤ 30 days**.
-- When a run calculates interest greater than zero for a deposit, the calculator **records the
-  as-of date in `lastInterestAppliedDate`**. It never reads that field back.
-- **Unknown `planType` values earn nothing.**
+The `demo` profile loads sample deposits and serves Swagger UI. Without it, the service starts empty and expects
+real database credentials, see [java/README.md](java/README.md#run).
 
-The test files shipped with the starters are placeholders: they construct a deposit and assert
-nothing about its balance.
+### Option 3: Docker Compose (only Docker needed)
 
-## What you must build
+Builds the native image inside Docker and starts it with PostgreSQL:
 
-1. **A REST API with exactly two endpoints:**
-   - retrieve all time deposits;
-   - update the balances of all time deposits. This endpoint accepts an **optional date
-     parameter that defaults to today**.
-   - OpenAPI/Swagger documentation (and any health endpoint) does **not** count towards the
-     "exactly two".
-2. **Persistence:** store the time deposits in a database. Seeding that database with your own
-   data is your job and is **not** an endpoint.
-3. **The retrieval endpoint returns each deposit as** `id`, `planType`, `balance`, `openedDate`,
-   `lastInterestAppliedDate`, `withdrawals`.
-4. **Tables:**
+```bash
+cd java
+POSTGRES_PASSWORD=change-me APP_DB_PASSWORD=change-me-too docker compose up --build
+```
 
-   `timeDeposits`
+### Option 4: build and test from source
 
-   | Column | Type |
-   |--------|------|
-   | `id` | Integer (primary key) |
-   | `planType` | String (required) |
-   | `openedDate` | Date (required) |
-   | `lastInterestAppliedDate` | Date (nullable) |
-   | `balance` | Decimal (required) |
+Needs JDK 25 and Docker, or use `./scripts/runTests.sh`; see
+[java/README.md](java/README.md#build-and-test).
 
-   `withdrawals`
+```bash
+cd java
+./mvnw verify
+```
 
-   | Column | Type |
-   |--------|------|
-   | `id` | Integer (primary key) |
-   | `timeDepositId` | Integer (foreign key, required) |
-   | `amount` | Decimal (required) |
-   | `date` | Date (required) |
+## Try the two endpoints
 
-## Constraints and limitations
+Open Swagger UI at <http://localhost:8080/swagger-ui/index.html>.
 
-- The existing calculation **results must be preserved** — the same inputs must produce the same
-  balances. Prove it with tests that assert **literal expected values**; do not re-implement the
-  calculation in the test code.
-- Handling invalid input, unknown plan types, or exceptions is **not required**.
-- A **single currency** is assumed.
-- The design must be **extensible** to accommodate future complexity in interest calculation.
-- Some details are deliberately left out of the brief — see the Assumptions section below.
+1. **List all deposits:** open `GET /time-deposits`, click **Try it out**, then **Execute**.
+   The first sample deposit starts at `"1234567.00"` and has two withdrawals.
+2. **Add this month's interest:** open `POST /time-deposits/balance-updates`, click **Try it out** and **Execute**.
+   Leave `date` empty for today, or enter a past date like `2026-11-16`. The reply counts the deposits that were
+   paid.
+3. **See the result:** run step 1 again. Running step 2 again in the same month pays nothing more.
 
-## Code quality
+The same with curl:
 
-- Adhere to SOLID principles, design patterns and clean-code practices where applicable.
-- Use any tools, frameworks or libraries you find suitable.
-- Preferred stack:
-  - Use an OpenAPI Swagger contract.
-  - Embrace Hexagonal Architecture.
-  - Follow atomic commit practices.
-  - Utilise testcontainers.
+```bash
+curl http://localhost:8080/time-deposits
+curl -X POST "http://localhost:8080/time-deposits/balance-updates"
+```
 
-## AI-assisted development
+## Releases
 
-Set up and use an AI harness or agent workflow throughout the exercise, and document it in
-`AI_USAGE.md`. `AI_USAGE.md` must contain:
-
-- the agent setup — a single agent or multiple agents, and briefly what the setup is / what each
-  agent does;
-- the model(s) you used;
-- the cost — approximate subscription or API spend, tokens if known.
-
-## Assumptions
-
-Record your assumptions in `ASSUMPTIONS.md`. Some details are left out of this brief on purpose:
-for each one you notice, write a line or two — what was unclear, what you assumed, and why.
-Assumptions belong only in `ASSUMPTIONS.md`.
-
-## Submission
-
-- Provide clear instructions on how to trigger the endpoints using the Swagger contract.
-- **Do not** create a pull request or a new branch in the ikigai-digital repository. Fork the
-  repository into your own public GitHub repository and develop the solution there.
-- Email the link to your public GitHub repository.
-- The final solution must include **exactly two API endpoints**.
-- Include `ASSUMPTIONS.md` (see above).
-- Include `AI_USAGE.md` (see above).
-- Include tests that show your work did not change the existing calculator's results. Assert
-  literal expected values; do not re-implement the calculation in the test code.
+Pushing a tag like `v1.0.0` runs [java-release.yml](.github/workflows/java-release.yml). It tests the jar, builds
+an optimized native binary on Oracle Linux 9 so it runs on older Linux systems too, tests that exact binary against
+PostgreSQL, and publishes it with the jar and checksums as a GitHub release.

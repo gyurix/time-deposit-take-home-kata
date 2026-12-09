@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: time-deposit
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://localhost:5432/timedeposits
+    hikari:
+      connection-timeout: 5000
+      data-source-properties:
+        connectTimeout: 5
+        tcpKeepAlive: true
+  jdbc:
+    template:
+      query-timeout: 60s
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+  writer-with-order-by-keys: true
+
+time-deposits:
+  zone: UTC
+  api-documentation: false
+  balance-update:
+    batch-size: 10000

@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    username: timedeposits
+    password: timedeposits
+  flyway:
+    locations: classpath:db
+
+time-deposits:
+  api-documentation: true

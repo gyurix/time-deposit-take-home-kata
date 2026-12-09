@@ -1,0 +1,215 @@
+openapi: 3.1.0
+info:
+  title: Time Deposit API
+  version: "1.0"
+servers:
+- url: /
+paths:
+  /time-deposits:
+    get:
+      description: "Deposits are ordered by id, their withdrawals by date."
+      operationId: getAll
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimeDeposit"
+          description: All time deposits with their withdrawals
+        "406":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The client does not accept JSON (TD-1004)
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unexpected error (TD-5000)
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The database cannot be reached or is overloaded; retry after
+            the Retry-After header (TD-5001)
+      summary: Retrieve all time deposits
+      tags:
+      - Time deposits
+  /time-deposits/balance-updates:
+    post:
+      description: "Adds one month of interest to every deposit that is due: not yet\
+        \ credited in the as-of month or later. Deposits are credited in batches that\
+        \ commit one by one, and a deposit is never credited twice in a month, so\
+        \ a failed or interrupted run can simply be repeated."
+      operationId: updateBalances
+      parameters:
+      - description: "As-of date (yyyy-MM-dd), not after today; defaults to today\
+          \ in the bank's time zone"
+        example: 2024-02-16
+        in: query
+        name: date
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalanceUpdate"
+          description: The run finished
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Invalid date (TD-1000, TD-1001, TD-1006)"
+        "406":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The client does not accept JSON (TD-1004)
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Another balance update is in progress (TD-1007)
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Unexpected error (TD-5000)
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The database cannot be reached or is overloaded; retry after
+            the Retry-After header (TD-5001)
+      summary: Update the balances of all time deposits
+      tags:
+      - Time deposits
+components:
+  schemas:
+    BalanceUpdate:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+          example: 2024-02-16
+        creditedDeposits:
+          type: integer
+          format: int32
+          description: Deposits this run credited
+          example: 2
+        rejectedDeposits:
+          type: integer
+          format: int32
+          description: Due deposits whose new balance the database rejected; they
+            stay due and are logged
+          example: 0
+      required:
+      - asOfDate
+      - creditedDeposits
+      - rejectedDeposits
+    Problem:
+      type: object
+      description: An RFC 9457 problem detail extended with the service's own error
+        code
+      properties:
+        code:
+          type: string
+          example: TD-1001
+        detail:
+          type: string
+          example: A request parameter or header has an invalid value
+        instance:
+          type: string
+          example: /time-deposits/balance-updates
+        status:
+          type: integer
+          format: int32
+          example: 400
+        title:
+          type: string
+          example: Invalid parameter
+        type:
+          type: string
+          example: urn:time-deposits:error:TD-1001
+      required:
+      - code
+      - detail
+      - status
+      - title
+      - type
+    TimeDeposit:
+      type: object
+      properties:
+        balance:
+          type: string
+          format: decimal
+          description: "Decimal amount with two decimal places, as a string so no\
+            \ client loses precision"
+          example: "1234567.89"
+        id:
+          type: integer
+          format: int32
+          example: 1
+        lastInterestAppliedDate:
+          type:
+          - string
+          - "null"
+          format: date
+          description: The as-of date of the last run that credited interest; null
+            if none did
+          example: 2024-02-16
+        openedDate:
+          type: string
+          format: date
+          example: 2024-01-01
+        planType:
+          type: string
+          example: basic
+        withdrawals:
+          type: array
+          description: Ordered by date
+          items:
+            $ref: "#/components/schemas/Withdrawal"
+      required:
+      - balance
+      - id
+      - lastInterestAppliedDate
+      - openedDate
+      - planType
+      - withdrawals
+    Withdrawal:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          description: "Decimal amount with two decimal places, as a string so no\
+            \ client loses precision"
+          example: "250.00"
+        date:
+          type: string
+          format: date
+          example: 2024-01-20
+        id:
+          type: integer
+          format: int32
+          example: 1
+      required:
+      - amount
+      - date
+      - id

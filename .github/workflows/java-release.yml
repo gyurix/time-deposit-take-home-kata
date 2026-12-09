@@ -1,0 +1,54 @@
+name: Java release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: java-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: [self-hosted, o1, kata]
+    timeout-minutes: 60
+    env:
+      MAVEN_ARGS: --batch-mode --no-transfer-progress
+      DOCKER_AUTH_CONFIG: '{"auths":{}}'
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37
+        with:
+          version: '25.6.5.1'
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check that the tag matches the project version
+        run: test "v$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout)" = "$GITHUB_REF_NAME"
+      - name: Test the jar
+        run: ./mvnw verify
+      - name: Build the native executable on Oracle Linux 9, so it runs on any Linux x86-64 with glibc 2.34 or newer
+        run: |
+          docker build --target build -t "time-deposit-kata-build:${GITHUB_REF_NAME}" .
+          id=$(docker create "time-deposit-kata-build:${GITHUB_REF_NAME}")
+          docker cp "$id:/build/target/time-deposit-kata" target/time-deposit-kata
+          docker rm "$id"
+      - name: Test that exact executable
+        run: ./mvnw failsafe:integration-test failsafe:verify -Dapp.executable="$PWD/target/time-deposit-kata"
+      - name: Collect the release files
+        run: |
+          mkdir -p target/release
+          cp target/time-deposit-kata "target/release/time-deposit-kata-${GITHUB_REF_NAME}-linux-x86_64"
+          cp "target/time-deposit-kata-${GITHUB_REF_NAME#v}.jar" "target/release/time-deposit-kata-${GITHUB_REF_NAME}.jar"
+          cd target/release && sha256sum * > SHA256SUMS
+      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
+        with:
+          files: java/target/release/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

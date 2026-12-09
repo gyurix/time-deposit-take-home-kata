@@ -13,7 +13,7 @@
 
     <groupId>org.ikigaidigital</groupId>
     <artifactId>time-deposit-kata</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.0.0</version>
 
     <properties>
         <java.version>25</java.version>

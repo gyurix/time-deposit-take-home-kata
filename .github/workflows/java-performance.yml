@@ -1,0 +1,34 @@
+name: Java performance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: java-performance
+  cancel-in-progress: false
+
+jobs:
+  performance:
+    runs-on: [self-hosted, o1, kata]
+    timeout-minutes: 60
+    env:
+      MAVEN_ARGS: --batch-mode --no-transfer-progress
+      DOCKER_AUTH_CONFIG: '{"auths":{}}'
+    defaults:
+      run:
+        working-directory: java
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37
+        with:
+          version: '25.6.5.1'
+          java-version: '25'
+          distribution: graalvm-community
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Performance of the JVM jar
+        run: ./mvnw -Pperformance verify
+      - name: Performance of the native image
+        run: ./mvnw -Pnative,performance verify

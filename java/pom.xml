@@ -19,6 +19,7 @@
         <java.version>25</java.version>
         <springdoc.version>3.2.1</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
+        <excludedGroups>performance</excludedGroups>
         <argLine>--enable-native-access=ALL-UNNAMED</argLine>
     </properties>
 
@@ -160,6 +161,13 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>performance</id>
+            <properties>
+                <groups>performance</groups>
+                <excludedGroups/>
+            </properties>
+        </profile>
         <profile>
             <id>native</id>
             <build>

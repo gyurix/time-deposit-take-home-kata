@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    environment:
+      POSTGRES_DB: timedeposits
+      POSTGRES_USER: timedeposits
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD, the password of the schema owner}
+      APP_DB_USER: timedeposits_app
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD, the password of the application user}
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c effective_cache_size=1536MB
+      -c work_mem=16MB
+      -c maintenance_work_mem=256MB
+      -c random_page_cost=1.1
+      -c effective_io_concurrency=200
+      -c max_wal_size=4GB
+      -c checkpoint_completion_target=0.9
+      -c wal_compression=lz4
+    shm_size: 1g
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U timedeposits -d timedeposits"]
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/timedeposits
+      SPRING_DATASOURCE_USERNAME: timedeposits_app
+      SPRING_DATASOURCE_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD, the password of the application user}
+      SPRING_FLYWAY_USER: timedeposits
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD, the password of the schema owner}
+      TIME_DEPOSITS_ZONE: ${TIME_DEPOSITS_ZONE:-UTC}
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

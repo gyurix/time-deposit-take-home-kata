@@ -1,0 +1,97 @@
+{
+  "reflection": [
+    {
+      "condition": {
+        "typeReached": "ch.qos.logback.classic.util.ContextInitializer"
+      },
+      "type": "ch.qos.logback.classic.BasicConfigurator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.net.www.protocol.http.Handler",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.net.www.protocol.https.Handler",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "org.flywaydb.core.internal.exception.FlywaySqlException"
+      },
+      "type": "org.flywaydb.core.internal.exception.sqlExceptions.FlywaySqlNoDriversForInteractiveAuthException",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.sql.SQLException",
+            "javax.sql.DataSource"
+          ]
+        },
+        {
+          "name": "isFlywaySpecificVersionOf",
+          "parameterTypes": [
+            "java.sql.SQLException"
+          ]
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "org.flywaydb.core.internal.exception.FlywaySqlException"
+      },
+      "type": "org.flywaydb.core.internal.exception.sqlExceptions.FlywaySqlNoIntegratedAuthException",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.sql.SQLException",
+            "javax.sql.DataSource"
+          ]
+        },
+        {
+          "name": "isFlywaySpecificVersionOf",
+          "parameterTypes": [
+            "java.sql.SQLException"
+          ]
+        }
+      ]
+    },
+    {
+      "condition": {
+        "typeReached": "org.flywaydb.core.internal.exception.FlywaySqlException"
+      },
+      "type": "org.flywaydb.core.internal.exception.sqlExceptions.FlywaySqlServerUntrustedCertificateSqlException",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.sql.SQLException",
+            "javax.sql.DataSource"
+          ]
+        },
+        {
+          "name": "isFlywaySpecificVersionOf",
+          "parameterTypes": [
+            "java.sql.SQLException"
+          ]
+        }
+      ]
+    }
+  ]
+}

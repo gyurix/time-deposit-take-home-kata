@@ -1,6 +1,8 @@
 spring:
   application:
     name: time-deposit
+  autoconfigure:
+    exclude: org.springframework.boot.micrometer.metrics.autoconfigure.jvm.JvmMetricsAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -21,6 +23,21 @@ springdoc:
   swagger-ui:
     enabled: true
   writer-with-order-by-keys: true
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState, db
 
 time-deposits:
   zone: UTC

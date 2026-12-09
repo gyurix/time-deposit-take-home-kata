@@ -36,6 +36,10 @@
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
@@ -143,6 +147,79 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <app.jar>${project.build.directory}/${project.build.finalName}.jar</app.jar>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>native</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-toolchains-plugin</artifactId>
+                        <version>3.3.0</version>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>select-jdk-toolchain</goal>
+                                </goals>
+                                <configuration>
+                                    <version>[${java.version},${java.version}.999]</version>
+                                    <vendor>GraalVM Community</vendor>
+                                    <useJdk>Never</useJdk>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <mainClass>org.ikigaidigital.TimeDepositApplication</mainClass>
+                            <buildArgs>
+                                <buildArg>--exclude-config</buildArg>
+                                <buildArg>.*/target/classes</buildArg>
+                                <buildArg>META-INF/native-image/org\.ikigaidigital/time-deposit-kata/native-image\.properties</buildArg>
+                                <buildArg>--exclude-config</buildArg>
+                                <buildArg>.*spring-web-.*\.jar</buildArg>
+                                <buildArg>META-INF/native-image/org\.springframework/spring-web/native-image\.properties</buildArg>
+                                <buildArg>--exclude-config</buildArg>
+                                <buildArg>.*micrometer-core-.*\.jar</buildArg>
+                                <buildArg>META-INF/native-image/io\.micrometer/micrometer-core/proxy-config\.json</buildArg>
+                                <buildArg>-J-Dslf4j.provider=ch.qos.logback.classic.spi.LogbackServiceProvider</buildArg>
+                            </buildArgs>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>build-native</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>compile-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <systemPropertyVariables>
+                                <app.executable>${project.build.directory}/time-deposit-kata</app.executable>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

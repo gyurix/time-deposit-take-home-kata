@@ -29,7 +29,7 @@ The agents wrote and ran the code. The engineering decisions were mine:
 | Claude Opus 5.5 | Implementation, the first review and its fixes, documentation |
 | Claude Sonnet 5.5 | The second review and its fixes, the CI fix, the package layout |
 | Claude Fable 5.2 | Part of the second review |
-| GPT-6.2 Sol | Final review; API, Swagger and release fixes; local launcher and fixture improvements |
+| GPT-6.2 Sol | Final review and documentation fixes; API, Swagger, launcher, fixtures, Java packages, CI and release |
 
 ## Cost
 
@@ -46,7 +46,7 @@ Public standard rates at the time of this snapshot (USD per million tokens):
 | [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing) | $2.00 | $2.50 (30m) / $5.00 (12h) | $0.10 | $10.00 |
 
 Cache reads are reused input tokens. All recorded Claude cache writes used one-hour retention. The Codex
-logs report `cache_write_input_tokens: 0` for all 172 Sol requests in this snapshot, despite recording
+logs report `cache_write_input_tokens: 0` for all 253 Sol requests in this snapshot, despite recording
 cache reads. They do not establish how many tokens were written or for how long. Sol cache writes are
 therefore shown as **not measured**, not as a confirmed zero. Sol's “Other input” includes all non-read
 input; the estimates price it at the ordinary input rate and omit any separate cache-write premium. The
@@ -60,8 +60,8 @@ active run. A **request** here has a provider usage record: one per distinct Cla
 response ID. One turn can produce multiple requests. Unlogged retries and T3 housekeeping are not counted.
 
 Claude Code usage is complete through 2026-12-09 19:11:27 UTC. Codex usage is recorded through
-2026-12-10 11:47:09 UTC. The last row counts the turn that updates this file and only the
-requests logged by that cutoff; later requests in that turn are not included.
+2026-12-10 13:06:39.616 UTC. The final phase is a snapshot of the active release
+and disclosure turn; requests after the cutoff are not included.
 
 ### Usage by model
 
@@ -70,8 +70,8 @@ requests logged by that cutoff; later requests in that turn are not included.
 | Claude Opus 5.5 | 1,191 | 2,398 | 2,778,183 | 221,554,590 | 1,253,615 | 225,588,786 | $91.62 |
 | Claude Sonnet 5.5 | 124 | 248 | 403,501 | 17,973,078 | 111,252 | 18,488,079 | $4.52 |
 | Claude Fable 5.2 | 22 | 44 | 198,771 | 3,046,829 | 55,873 | 3,301,517 | $6.02 |
-| GPT-6.2 Sol | 172 | 381,384 | Not measured | 14,255,616 | 97,902 | 14,734,902 | $3.17 |
-| **Total** | 1,509 | 384,074 | 3,380,455 | 256,830,113 | 1,518,642 | 262,113,284 | $105.33 |
+| GPT-6.2 Sol | 253 | 523,987 | Not measured | 20,594,432 | 131,749 | 21,250,168 | $4.42 |
+| **Total** | 1,590 | 526,677 | 3,380,455 | 263,168,929 | 1,552,489 | 268,628,550 | $106.59 |
 
 ### Usage by phase
 
@@ -87,5 +87,9 @@ requests logged by that cutoff; later requests in that turn are not included.
 | API and documentation fixes | GPT-6.2 Sol | 3 | 63 | 29,896 | 5,288,827 | $1.11 |
 | Usage disclosure, release assets and CI | GPT-6.2 Sol | 4 | 22 | 5,412 | 2,390,604 | $0.32 |
 | Swagger examples and JSON seeding | GPT-6.2 Sol | 1 | 14 | 10,479 | 1,800,727 | $0.32 |
-| Usage audit, loopback and seed profiles (to cutoff) | GPT-6.2 Sol | 1 | 33 | 25,524 | 2,329,171 | $0.63 |
-| **Total** |  | 58 | 1,509 | 1,518,642 | 262,113,284 | $105.33 |
+| Usage audit, loopback and seed profiles | GPT-6.2 Sol | 1 | 36 | 26,550 | 2,591,864 | $0.68 |
+| Assumption links and cache reporting | GPT-6.2 Sol | 1 | 12 | 6,920 | 1,329,968 | $0.27 |
+| Repository visibility and branch cleanup | GPT-6.2 Sol | 2 | 9 | 2,469 | 1,146,594 | $0.15 |
+| Database and service package layout | GPT-6.2 Sol | 1 | 20 | 12,882 | 1,162,442 | $0.35 |
+| Java CI fix, release and usage update | GPT-6.2 Sol | 3 | 37 | 10,550 | 2,613,569 | $0.44 |
+| **Total** |  | 65 | 1,590 | 1,552,489 | 268,628,550 | $106.59 |

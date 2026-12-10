@@ -56,3 +56,10 @@ A turn is one prompt I typed; the agent's requests per turn are its tool calls a
 | Package layout and scope | Sonnet 5.5 | 9 | 57 | 40,429 | 6,255,235 |
 | Documentation and release | Opus 5.5 | 15 | 327 | 285,954 | 61,618,029 |
 | **All** | | **46** | **1,325** | **1,417,234** | **245,853,620** |
+
+## Final review + documentation fixes
+
+- **Setup and model:** one Codex session in T3 Code, GPT-6.2-Sol with high reasoning effort; no subagents.
+- **Work:** compared the submission with the original brief, traced the code and tests, checked both HTTP
+  operations against local PostgreSQL, and clarified the docs. No application behavior changed.
+- **Cost and tokens:** not available for this session; it is not included in the Claude totals above.

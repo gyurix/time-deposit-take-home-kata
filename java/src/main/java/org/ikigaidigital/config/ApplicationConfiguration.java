@@ -1,11 +1,11 @@
 package org.ikigaidigital.config;
 
-import org.ikigaidigital.services.BalanceUpdateLock;
-import org.ikigaidigital.services.InterestPlan;
-import org.ikigaidigital.services.InterestPolicy;
+import org.ikigaidigital.db.repositories.BalanceUpdateLock;
+import org.ikigaidigital.db.repositories.TimeDepositRepository;
 import org.ikigaidigital.services.TimeDepositCalculator;
-import org.ikigaidigital.services.TimeDepositRepository;
 import org.ikigaidigital.services.TimeDepositService;
+import org.ikigaidigital.services.policies.InterestPlan;
+import org.ikigaidigital.services.policies.InterestPolicy;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
 import org.springframework.beans.factory.ObjectProvider;

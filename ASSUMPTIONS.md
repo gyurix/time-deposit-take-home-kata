@@ -7,7 +7,7 @@ reference. Those departures are not claims of exact compatibility.
 
 | What | Why | Code | Test |
 |------|-----|------|------|
-| **Architecture.** The business core has no web, database or framework code. Web and database code plug into it. The folders keep familiar names: controllers, services, repositories. | The brief asks for hexagonal architecture. What makes it hexagonal is which way the dependencies point, not the folder names. | [ports][arch-port] | [rules][arch-test] |
+| **Architecture.** The business core has no web, database or framework code. Web and database code plug into it. Services use framework-free contracts in `db.repositories`; their JDBC implementations and row mappers stay on the database side. | The brief asks for hexagonal architecture. What makes it hexagonal is which way the dependencies point, not the folder names. | [ports][arch-port] | [rules][arch-test] |
 | **Deployment.** Neither endpoint authenticates callers. Only run this kata on a trusted machine and network. | Authentication is outside the brief. The API defaults to loopback; Compose publishes its port only on host loopback. | [default address][server-address] · [Compose binding][compose-port] | — |
 | **Concurrent runs.** The database lock allows one balance run at a time. A competing run that reaches the lock gets `409`. Each write also checks the previous balance and credit date. | Keep overlapping runs from paying twice and avoid overwriting balance changes. | [lock][lock] · [guarded write][cas] | [tests][concurrent-test] |
 | **Money precision.** Decimal arithmetic intentionally changes some legacy outputs. For example, an eligible basic deposit at 18.00 becomes 18.02 instead of 18.01. | The legacy binary floating-point value can land just below a half-cent tie. The tests show examples, not an exhaustive list. The correction would need approval before replacing the production calculator. | [interest][precision] · [rounding][rounding] | [tests][precision-test] |
@@ -45,44 +45,44 @@ reference. Those departures are not claims of exact compatibility.
 | **Negative amounts.** The database refuses a negative balance and a zero or negative withdrawal. | A time deposit cannot be overdrawn. | [table][checks] | — |
 | **Table names.** Exactly as given, camelCase. Ids are created by the database. | The brief specifies them. | [tables][schema] | — |
 
-[arch-port]: java/src/main/java/org/ikigaidigital/services/TimeDepositRepository.java
-[arch-test]: java/src/test/java/org/ikigaidigital/ArchitectureTest.java#L15-L36
-[lock]: java/src/main/java/org/ikigaidigital/repositories/PostgresBalanceUpdateLock.java#L27-L34
-[cas]: java/src/main/java/org/ikigaidigital/repositories/JdbcTimeDepositRepository.java#L77-L89
+[arch-port]: java/src/main/java/org/ikigaidigital/db/repositories/TimeDepositRepository.java
+[arch-test]: java/src/test/java/org/ikigaidigital/ArchitectureTest.java#L15-L49
+[lock]: java/src/main/java/org/ikigaidigital/db/repositories/jdbc/PostgresBalanceUpdateLock.java#L27-L34
+[cas]: java/src/main/java/org/ikigaidigital/db/repositories/jdbc/JdbcTimeDepositRepository.java#L69-L81
 [concurrent-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L162-L195
 [server-address]: java/src/main/resources/application.yml#L27-L28
 [compose-port]: java/compose.yaml#L45-L46
 [request-error-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L293-L310
-[precision]: java/src/main/java/org/ikigaidigital/services/InterestPlan.java#L30-L34
-[rounding]: java/src/main/java/org/ikigaidigital/services/TimeDepositCalculator.java#L31
-[precision-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L53-L67
-[due]: java/src/main/java/org/ikigaidigital/services/InterestPolicy.java#L14-L16
-[due-query]: java/src/main/java/org/ikigaidigital/repositories/JdbcTimeDepositRepository.java#L50-L58
-[due-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L83-L98
+[precision]: java/src/main/java/org/ikigaidigital/services/policies/InterestPlan.java#L30-L34
+[rounding]: java/src/main/java/org/ikigaidigital/services/TimeDepositCalculator.java#L32
+[precision-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L55-L69
+[due]: java/src/main/java/org/ikigaidigital/services/policies/InterestPolicy.java#L14-L16
+[due-query]: java/src/main/java/org/ikigaidigital/db/repositories/jdbc/JdbcTimeDepositRepository.java#L42-L50
+[due-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L85-L100
 [due-api-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L125-L140
-[calculator]: java/src/main/java/org/ikigaidigital/services/TimeDepositCalculator.java#L25-L36
-[policy]: java/src/main/java/org/ikigaidigital/services/InterestPolicy.java
+[calculator]: java/src/main/java/org/ikigaidigital/services/TimeDepositCalculator.java#L26-L37
+[policy]: java/src/main/java/org/ikigaidigital/services/policies/InterestPolicy.java
 [registration]: java/src/main/java/org/ikigaidigital/config/ApplicationConfiguration.java#L32-L33
-[reference-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L22-L43
-[extension-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L105
-[batches]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L40-L69
-[isolation]: java/src/main/java/org/ikigaidigital/repositories/JdbcTimeDepositRepository.java#L62-L72
+[reference-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L24-L45
+[extension-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L107
+[batches]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L46-L75
+[isolation]: java/src/main/java/org/ikigaidigital/db/repositories/jdbc/JdbcTimeDepositRepository.java#L54-L64
 [partial-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L231-L265
-[future]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L32-L38
-[future-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L43-L51
+[future]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L38-L44
+[future-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L50-L58
 [date-param]: java/src/main/java/org/ikigaidigital/controllers/TimeDepositController.java#L58-L62
-[zero-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L40-L41
+[zero-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L42-L43
 [endpoints]: java/src/main/java/org/ikigaidigital/controllers/TimeDepositController.java
 [endpoints-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L268-L276
 [money-json]: java/src/main/java/org/ikigaidigital/responses/TimeDepositResponse.java#L22-L25
-[order]: java/src/main/java/org/ikigaidigital/repositories/JdbcTimeDepositRepository.java#L39-L47
+[order]: java/src/main/java/org/ikigaidigital/db/repositories/jdbc/JdbcTimeDepositRepository.java#L31-L39
 [order-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L98-L116
-[plans]: java/src/main/java/org/ikigaidigital/services/InterestPlan.java#L14-L16
-[plan-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L25-L37
-[today]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L29
+[plans]: java/src/main/java/org/ikigaidigital/services/policies/InterestPlan.java#L14-L16
+[plan-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L27-L39
+[today]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L35
 [zone]: java/src/main/java/org/ikigaidigital/config/ApplicationConfiguration.java#L27-L29
-[today-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L33-L40
-[before-open]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L24
+[today-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L40-L47
+[before-open]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L26
 [unavailable]: java/src/main/java/org/ikigaidigital/controllers/ApiExceptionHandler.java#L65-L68
 [unavailable-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L352-L364
 [grants]: java/docker/postgres/initdb/10-application-role.sh#L5-L8

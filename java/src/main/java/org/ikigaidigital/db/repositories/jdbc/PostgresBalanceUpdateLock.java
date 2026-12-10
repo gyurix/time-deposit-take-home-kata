@@ -1,9 +1,9 @@
-package org.ikigaidigital.repositories;
+package org.ikigaidigital.db.repositories.jdbc;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.ikigaidigital.services.BalanceUpdateInProgressException;
-import org.ikigaidigital.services.BalanceUpdateLock;
+import org.ikigaidigital.db.repositories.BalanceUpdateLock;
+import org.ikigaidigital.services.exceptions.BalanceUpdateInProgressException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;

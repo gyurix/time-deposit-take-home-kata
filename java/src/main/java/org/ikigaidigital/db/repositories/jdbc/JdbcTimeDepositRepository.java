@@ -1,23 +1,18 @@
-package org.ikigaidigital.repositories;
+package org.ikigaidigital.db.repositories.jdbc;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.ikigaidigital.entities.TimeDeposit;
-import org.ikigaidigital.entities.Withdrawal;
-import org.ikigaidigital.services.BalanceCredit;
-import org.ikigaidigital.services.SaveOutcome;
-import org.ikigaidigital.services.TimeDepositRepository;
+import org.ikigaidigital.db.entities.TimeDeposit;
+import org.ikigaidigital.db.mappers.TimeDepositMapper;
+import org.ikigaidigital.db.repositories.TimeDepositRepository;
+import org.ikigaidigital.services.dtos.BalanceCredit;
+import org.ikigaidigital.services.dtos.SaveOutcome;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.RowCallbackHandler;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -29,15 +24,12 @@ public class JdbcTimeDepositRepository implements TimeDepositRepository {
     private static final String DEPOSIT_COLUMNS = """
             d."id", d."planType", d."balance", d."openedDate", d."lastInterestAppliedDate"
             """;
-    private static final RowMapper<TimeDeposit> DEPOSIT = (rs, _) -> new TimeDeposit(rs.getInt("id"),
-            rs.getString("planType"), rs.getBigDecimal("balance"), rs.getObject("openedDate", LocalDate.class),
-            rs.getObject("lastInterestAppliedDate", LocalDate.class));
 
     private final JdbcClient jdbc;
 
     @Override
     public List<TimeDeposit> findAllWithWithdrawals() {
-        DepositAssembler assembler = new DepositAssembler();
+        var assembler = new TimeDepositMapper.DepositAssembler();
         jdbc.sql("SELECT " + DEPOSIT_COLUMNS + """
                         , w."id" AS "withdrawalId", w."amount", w."date"
                         FROM "timeDeposits" d LEFT JOIN "withdrawals" w ON w."timeDepositId" = d."id"
@@ -54,7 +46,7 @@ public class JdbcTimeDepositRepository implements TimeDepositRepository {
                         ORDER BY d."id"
                         LIMIT ?""")
                 .params(afterId, asOfDate, limit)
-                .query(DEPOSIT)
+                .query(TimeDepositMapper.DEPOSIT)
                 .list();
     }
 
@@ -92,40 +84,7 @@ public class JdbcTimeDepositRepository implements TimeDepositRepository {
                         credits.stream().map(BalanceCredit::previousLastInterestAppliedDate)
                                 .map(date -> Objects.toString(date, null)).toArray(String[]::new),
                         credits.stream().map(credit -> credit.previousBalance().toPlainString()).toArray(String[]::new))
-                .query((rs, _) -> new SaveOutcome(rs.getInt("saved"), 0, rs.getBigDecimal("interest_added")))
+                .query(TimeDepositMapper.SAVE_OUTCOME)
                 .single();
-    }
-
-    private static final class DepositAssembler implements RowCallbackHandler {
-
-        private final List<TimeDeposit> deposits = new ArrayList<>();
-        private final List<Withdrawal> withdrawals = new ArrayList<>();
-        private TimeDeposit deposit;
-
-        @Override
-        public void processRow(ResultSet rs) throws SQLException {
-            if (deposit == null || deposit.getId() != rs.getInt("id")) {
-                flush();
-                deposit = DEPOSIT.mapRow(rs, 0);
-            }
-            int withdrawalId = rs.getInt("withdrawalId");
-            if (!rs.wasNull()) {
-                withdrawals.add(new Withdrawal(withdrawalId, rs.getBigDecimal("amount"), rs.getObject("date", LocalDate.class)));
-            }
-        }
-
-        List<TimeDeposit> deposits() {
-            flush();
-            return deposits;
-        }
-
-        private void flush() {
-            if (deposit != null) {
-                deposits.add(new TimeDeposit(deposit.getId(), deposit.getPlanType(), deposit.getBalance(),
-                        deposit.getOpenedDate(), deposit.getLastInterestAppliedDate(), withdrawals));
-                withdrawals.clear();
-                deposit = null;
-            }
-        }
     }
 }

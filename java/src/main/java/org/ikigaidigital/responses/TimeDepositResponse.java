@@ -1,7 +1,7 @@
 package org.ikigaidigital.responses;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import org.ikigaidigital.entities.TimeDeposit;
+import org.ikigaidigital.db.entities.TimeDeposit;
 
 import java.time.LocalDate;
 import java.util.List;

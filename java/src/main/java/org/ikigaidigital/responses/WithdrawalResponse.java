@@ -1,7 +1,7 @@
 package org.ikigaidigital.responses;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import org.ikigaidigital.entities.Withdrawal;
+import org.ikigaidigital.db.entities.Withdrawal;
 
 import java.time.LocalDate;
 

@@ -1,4 +1,4 @@
-package org.ikigaidigital.entities;
+package org.ikigaidigital.db.entities;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

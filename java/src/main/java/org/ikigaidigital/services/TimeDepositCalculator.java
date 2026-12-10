@@ -1,6 +1,7 @@
 package org.ikigaidigital.services;
 
-import org.ikigaidigital.entities.TimeDeposit;
+import org.ikigaidigital.db.entities.TimeDeposit;
+import org.ikigaidigital.services.policies.InterestPolicy;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

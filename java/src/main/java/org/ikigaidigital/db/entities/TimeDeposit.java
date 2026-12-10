@@ -1,4 +1,4 @@
-package org.ikigaidigital.entities;
+package org.ikigaidigital.db.entities;
 
 import lombok.Getter;
 import lombok.Setter;

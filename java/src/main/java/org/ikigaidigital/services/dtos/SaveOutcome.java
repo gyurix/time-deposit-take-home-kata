@@ -1,4 +1,4 @@
-package org.ikigaidigital.services;
+package org.ikigaidigital.services.dtos;
 
 import java.math.BigDecimal;
 

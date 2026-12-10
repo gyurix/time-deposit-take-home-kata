@@ -1,6 +1,6 @@
-package org.ikigaidigital.services;
+package org.ikigaidigital.services.policies;
 
-import org.ikigaidigital.entities.TimeDeposit;
+import org.ikigaidigital.db.entities.TimeDeposit;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

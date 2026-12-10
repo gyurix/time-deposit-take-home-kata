@@ -1,7 +1,7 @@
 package org.ikigaidigital.responses;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import org.ikigaidigital.services.BalanceUpdate;
+import org.ikigaidigital.services.dtos.BalanceUpdate;
 
 import java.time.LocalDate;
 

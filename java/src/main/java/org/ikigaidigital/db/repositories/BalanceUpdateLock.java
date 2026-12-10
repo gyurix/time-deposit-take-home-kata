@@ -1,4 +1,4 @@
-package org.ikigaidigital.services;
+package org.ikigaidigital.db.repositories;
 
 import java.util.function.Supplier;
 

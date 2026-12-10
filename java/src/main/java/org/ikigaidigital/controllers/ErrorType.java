@@ -2,8 +2,8 @@ package org.ikigaidigital.controllers;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.ikigaidigital.services.AsOfDateInFutureException;
-import org.ikigaidigital.services.BalanceUpdateInProgressException;
+import org.ikigaidigital.services.exceptions.AsOfDateInFutureException;
+import org.ikigaidigital.services.exceptions.BalanceUpdateInProgressException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessException;

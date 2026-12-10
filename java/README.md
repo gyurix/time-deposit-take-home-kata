@@ -4,6 +4,19 @@ Spring Boot 4 service around the time deposit calculator, with PostgreSQL persis
 Swagger UI and a GraalVM native image. The decisions behind it are in [ASSUMPTIONS.md](../ASSUMPTIONS.md), the
 performance benchmark in [PERFORMANCE.md](PERFORMANCE.md).
 
+## Java packages
+
+| Package | Responsibility |
+|---|---|
+| `services` | Balance updates and interest calculation |
+| `services.dtos`, `services.policies`, `services.exceptions` | Service inputs and results, interest rules, and service errors |
+| `db.entities` | Deposit and withdrawal state |
+| `db.repositories`, `db.repositories.jdbc` | Framework-free persistence interfaces and their PostgreSQL implementations, respectively |
+| `db.mappers` | Convert JDBC result rows into entities and write results |
+| `controllers`, `responses` | HTTP endpoints, error handling, and response DTOs |
+
+Services depend on the repository interfaces, not on JDBC or Spring.
+
 ## Prerequisites
 
 - JDK 25 or newer to build and test; JDK 25 is the target and the version used in CI

@@ -1,7 +1,7 @@
-package org.ikigaidigital.services;
+package org.ikigaidigital.services.policies;
 
 import lombok.RequiredArgsConstructor;
-import org.ikigaidigital.entities.TimeDeposit;
+import org.ikigaidigital.db.entities.TimeDeposit;
 
 import java.math.BigDecimal;
 import java.math.MathContext;

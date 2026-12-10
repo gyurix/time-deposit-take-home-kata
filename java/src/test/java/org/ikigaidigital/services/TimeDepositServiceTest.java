@@ -7,6 +7,7 @@ import org.ikigaidigital.services.dtos.BalanceCredit;
 import org.ikigaidigital.services.dtos.BalanceUpdate;
 import org.ikigaidigital.services.dtos.SaveOutcome;
 import org.ikigaidigital.services.exceptions.AsOfDateInFutureException;
+import org.ikigaidigital.services.exceptions.BalanceUpdateInProgressException;
 import org.ikigaidigital.services.policies.InterestPlan;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

@@ -69,7 +69,7 @@ reference. Those departures are not claims of exact compatibility.
 [isolation]: java/src/main/java/org/ikigaidigital/db/repositories/jdbc/JdbcTimeDepositRepository.java#L54-L64
 [partial-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L231-L265
 [future]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L38-L44
-[future-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L50-L58
+[future-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L51-L59
 [date-param]: java/src/main/java/org/ikigaidigital/controllers/TimeDepositController.java#L58-L62
 [zero-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L42-L43
 [endpoints]: java/src/main/java/org/ikigaidigital/controllers/TimeDepositController.java
@@ -81,7 +81,7 @@ reference. Those departures are not claims of exact compatibility.
 [plan-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L27-L39
 [today]: java/src/main/java/org/ikigaidigital/services/TimeDepositService.java#L35
 [zone]: java/src/main/java/org/ikigaidigital/config/ApplicationConfiguration.java#L27-L29
-[today-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L40-L47
+[today-test]: java/src/test/java/org/ikigaidigital/services/TimeDepositServiceTest.java#L41-L48
 [before-open]: java/src/test/java/org/ikigaidigital/services/TimeDepositCalculatorTest.java#L26
 [unavailable]: java/src/main/java/org/ikigaidigital/controllers/ApiExceptionHandler.java#L65-L68
 [unavailable-test]: java/src/test/java/org/ikigaidigital/controllers/TimeDepositApiTest.java#L352-L364

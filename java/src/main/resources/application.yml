@@ -24,6 +24,9 @@ springdoc:
     enabled: true
   writer-with-order-by-keys: true
 
+server:
+  address: 127.0.0.1
+
 management:
   server:
     port: 8081

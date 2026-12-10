@@ -34,6 +34,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      SERVER_ADDRESS: 0.0.0.0
       SPRING_PROFILES_ACTIVE: demo
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/timedeposits
       SPRING_DATASOURCE_USERNAME: timedeposits_app

@@ -32,7 +32,8 @@ cd java
 POSTGRES_PASSWORD=change-me APP_DB_PASSWORD=change-me-too docker compose up --build
 ```
 
-Compose publishes only the API port on host loopback (`127.0.0.1:8080`), not PostgreSQL or the management port.
+Compose binds the API inside the container to `0.0.0.0` but publishes it only on host loopback
+(`127.0.0.1:8080`), not PostgreSQL or the management port.
 The `demo` profile seeds an empty database; the Compose volume keeps data across restarts. Flyway migrates as
 `timedeposits`, and the API's data source uses the more limited `timedeposits_app` role.
 
@@ -42,7 +43,7 @@ Or start PostgreSQL yourself and run the jar in the `demo` profile:
 docker run -d --name timedeposits -p 127.0.0.1:5432:5432 \
   -e POSTGRES_DB=timedeposits -e POSTGRES_USER=timedeposits -e POSTGRES_PASSWORD=timedeposits \
   postgres:18-alpine
-./mvnw spring-boot:run -Dspring-boot.run.profiles=demo -Dspring-boot.run.arguments=--server.address=127.0.0.1
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
 On startup the service retries connection failures for about a minute. It does not retry bad credentials.
@@ -53,6 +54,7 @@ Outside `demo`, the service does not seed data and disables Swagger by default. 
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
+| `SERVER_ADDRESS` | `127.0.0.1` | API bind address; overridden inside Compose |
 | `TIME_DEPOSITS_ZONE` | `UTC` | The bank's time zone; "today" for the default as-of date |
 | `TIME_DEPOSITS_BALANCE_UPDATE_BATCH_SIZE` | `10000` | Deposits read, credited and committed per batch |
 | `TIME_DEPOSITS_API_DOCUMENTATION` | `false` (`true` in `demo`) | Serve Swagger UI and `/v3/api-docs`; otherwise they answer `404` |

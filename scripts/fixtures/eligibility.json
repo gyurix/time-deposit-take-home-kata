@@ -1,0 +1,6 @@
+[
+  {"planType": "student", "openedDate": "2023-03-02", "balance": "1200.00"},
+  {"planType": "student", "openedDate": "2023-03-01", "balance": "1200.00"},
+  {"planType": "basic", "openedDate": "2024-01-01", "balance": "1200.00", "lastInterestAppliedDate": "2024-03-01"},
+  {"planType": "gold", "openedDate": "2024-01-01", "balance": "1200.00"}
+]

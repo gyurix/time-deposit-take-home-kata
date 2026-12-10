@@ -8,14 +8,14 @@ once per calendar month. See [decisions and trade-offs](ASSUMPTIONS.md#high-impo
 ## Run the seeded demo
 
 ```bash
-./scripts/runWithData.sh --server.address=127.0.0.1
+./scripts/runWithData.sh
 ```
 
 This builds the JVM app and starts a fresh, seeded PostgreSQL database on port `54329`. On first use it downloads
 PostgreSQL 18 and, if needed, JDK 25 into `.tools/` and verifies their checksums. No Docker or root required
-on Linux x86-64/ARM64 or Apple silicon macOS. Ctrl+C stops both processes. For an empty database that persists
-between runs, use `./scripts/run.sh` instead. Use these commands only on a trusted machine and network: the app
-does not authenticate requests.
+on Linux x86-64/ARM64 or Apple silicon macOS. The API listens on loopback by default. Ctrl+C stops both
+processes. For an empty database that persists between runs, use `./scripts/run.sh` instead. The app does not
+authenticate requests; keep it off untrusted networks.
 
 If you ran an earlier build against a persistent database, use a fresh database for this version: the initial
 Flyway migration changed. Do not delete an existing database or repair its checksum to bypass validation.
@@ -59,7 +59,7 @@ The other student deposit is too old, the younger basic and premium deposits are
 
 ### Small, repeatable Swagger scenarios
 
-Stop the built-in demo first. Run `./scripts/run.sh --scratch --server.address=127.0.0.1` and open
+Stop the built-in demo first. Run `./scripts/run.sh --scratch` and open
 [Swagger UI](http://localhost:8080/swagger-ui/index.html). Expand an endpoint, click **Try it out**, then
 **Execute**. Run the steps in the order shown; a POST changes what the next POST can credit.
 
@@ -84,8 +84,9 @@ Stop the built-in demo first. Run `./scripts/run.sh --scratch --server.address=1
 6. **Reject a bad date:** POST with `date=01-03-2024` returns `400` / `TD-1001`. A correctly formatted
    future date such as `9999-12-31` returns `400` / `TD-1006`. Neither changes any balance.
 
-Restart the scratch launcher and rerun the seeder to repeat the scenarios. For your own data, see
-[Load your own fixture](scripts/README.md#load-your-own-fixture).
+Restart the scratch launcher and rerun the seeder to repeat the scenarios. Run `./scripts/seed.sh --list`
+to see more [profiles and their expected results](scripts/README.md#seed-profiles). You can also
+[load your own fixture](scripts/README.md#load-your-own-fixture).
 
 ## Verify and read further
 

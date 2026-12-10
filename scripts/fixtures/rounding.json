@@ -1,0 +1,6 @@
+[
+  {"planType": "basic", "openedDate": "2024-01-01", "balance": "17.99"},
+  {"planType": "basic", "openedDate": "2024-01-01", "balance": "18.00"},
+  {"planType": "premium", "openedDate": "2024-01-01", "balance": "0.01"},
+  {"planType": "premium", "openedDate": "2024-01-01", "balance": "0.00"}
+]

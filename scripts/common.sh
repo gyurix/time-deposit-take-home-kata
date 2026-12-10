@@ -144,6 +144,9 @@ ensure_postgres() {
 start_postgres() {
     DATA="$TOOLS/data/$1"
     if [ "${2:-}" = fresh ]; then
+        if "$POSTGRES/bin/pg_ctl" -D "$DATA" status >/dev/null 2>&1; then
+            fail "stop the running database in $DATA before resetting it"
+        fi
         rm -rf "$DATA"
     fi
     if "$POSTGRES/bin/pg_ctl" -D "$DATA" status >/dev/null 2>&1; then

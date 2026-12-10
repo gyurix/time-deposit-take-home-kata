@@ -62,8 +62,10 @@ See [deployment assumptions](../ASSUMPTIONS.md#high-importance).
 
 ## Trigger the endpoints with Swagger
 
-Follow the [seeded Swagger walkthrough](../README.md#try-the-two-endpoints). When enabled, the server also
-serves the contract at <http://localhost:8080/v3/api-docs.yaml>; the committed copy is [openapi.yaml](openapi.yaml).
+Follow the [seeded Swagger walkthrough](../README.md#try-the-two-endpoints) or the
+[fixed-date scenarios](../README.md#small-repeatable-swagger-scenarios) with the editable JSON fixture.
+When enabled, the server also serves the contract at <http://localhost:8080/v3/api-docs.yaml>; the committed
+copy is [openapi.yaml](openapi.yaml).
 
 GET returns all deposits. POST's optional `date` is
 `yyyy-MM-dd` (for example, `?date=2024-02-16`); omit it for today in the configured time zone. Future dates

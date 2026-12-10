@@ -1,0 +1,21 @@
+[
+  {
+    "planType": "basic",
+    "openedDate": "2024-01-01",
+    "balance": "18.00",
+    "withdrawals": [
+      {"date": "2024-01-20", "amount": "2.00"},
+      {"date": "2024-01-10", "amount": "1.00"}
+    ]
+  },
+  {
+    "planType": "student",
+    "openedDate": "2024-01-01",
+    "balance": "1200.00"
+  },
+  {
+    "planType": "premium",
+    "openedDate": "2024-01-16",
+    "balance": "1200.00"
+  }
+]

@@ -17,6 +17,9 @@ on Linux x86-64/ARM64 or Apple silicon macOS. Ctrl+C stops both processes. For a
 between runs, use `./scripts/run.sh` instead. Use these commands only on a trusted machine and network: the app
 does not authenticate requests.
 
+If you ran an earlier build against a persistent database, use a fresh database for this version: the initial
+Flyway migration changed. Do not delete an existing database or repair its checksum to bypass validation.
+
 Other options: [Docker Compose or an existing PostgreSQL server](java/README.md#run) and
 [native builds](java/README.md#build-and-test).
 
@@ -27,9 +30,9 @@ Open Swagger UI at <http://localhost:8080/swagger-ui/index.html>.
 1. **List all deposits:** open `GET /time-deposits`, click **Try it out**, then **Execute**.
    The first sample deposit starts at `"1234567.00"` and has two withdrawals.
 2. **Add this month's interest:** open `POST /time-deposits/balance-updates`, click **Try it out** and **Execute**.
-   Leave `date` empty for today.
+   Leave `date` empty for today. On a fresh demo database, three deposits earn `"3174.64"` in total.
 3. **Check the result:** run GET again. The first deposit now has a balance of `"1235595.81"`. Repeat POST with
-   the response's `asOfDate` as `date`: on the unchanged dataset it reports zero newly credited deposits.
+   the response's `asOfDate` as `date`: on the unchanged dataset it reports zero credits and `"0.00"` added.
 
 The same with curl:
 

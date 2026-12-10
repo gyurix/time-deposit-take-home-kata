@@ -35,7 +35,7 @@ class TimeDepositServiceTest {
 
         BalanceUpdate update = service(2).updateBalances();
 
-        assertThat(update).isEqualTo(new BalanceUpdate(LocalDate.of(2024, 4, 1), 1, 0));
+        assertThat(update).isEqualTo(new BalanceUpdate(LocalDate.of(2024, 4, 1), 1, 0, 0, new BigDecimal("0.83")));
         assertThat(repository.deposit(1).lastInterestAppliedDate).isEqualTo(LocalDate.of(2024, 4, 1));
     }
 
@@ -79,7 +79,7 @@ class TimeDepositServiceTest {
 
         BalanceUpdate update = service(2).updateBalances(LocalDate.of(2024, 3, 10));
 
-        assertThat(update).isEqualTo(new BalanceUpdate(LocalDate.of(2024, 3, 10), 2, 0));
+        assertThat(update).isEqualTo(new BalanceUpdate(LocalDate.of(2024, 3, 10), 2, 0, 0, new BigDecimal("1.66")));
         assertThat(repository.savedCredits).extracting(BalanceCredit::depositId).containsExactly(1, 3);
     }
 
@@ -102,7 +102,7 @@ class TimeDepositServiceTest {
 
         BalanceUpdate update = service(2).updateBalances(LocalDate.of(2024, 3, 1));
 
-        assertThat(update).isEqualTo(new BalanceUpdate(LocalDate.of(2024, 3, 1), 2, 1));
+        assertThat(update).isEqualTo(new BalanceUpdate(LocalDate.of(2024, 3, 1), 2, 1, 0, new BigDecimal("1.66")));
         assertThat(repository.deposit(2).lastInterestAppliedDate).isNull();
     }
 
@@ -187,19 +187,21 @@ class TimeDepositServiceTest {
         public SaveOutcome saveCredits(List<BalanceCredit> credits) {
             int saved = 0;
             int rejected = 0;
+            BigDecimal interestAdded = BigDecimal.ZERO;
             for (BalanceCredit credit : credits) {
                 StoredDeposit deposit = deposits.get(credit.depositId());
                 if (rejectedIds.contains(credit.depositId())) {
                     rejected++;
                 } else if (Objects.equals(deposit.lastInterestAppliedDate, credit.previousLastInterestAppliedDate())
                         && deposit.balance.compareTo(credit.previousBalance()) == 0) {
+                    interestAdded = interestAdded.add(credit.balance().subtract(deposit.balance));
                     deposit.balance = credit.balance();
                     deposit.lastInterestAppliedDate = credit.lastInterestAppliedDate();
                     savedCredits.add(credit);
                     saved++;
                 }
             }
-            return new SaveOutcome(saved, rejected);
+            return new SaveOutcome(saved, rejected, interestAdded);
         }
     }
 

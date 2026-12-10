@@ -50,7 +50,7 @@ public class TimeDepositController {
             description = "Adds one month of interest to every deposit that is due: not yet credited in the as-of "
                     + "month or later. Deposits are credited in batches that commit one by one, and a deposit is never "
                     + "credited twice in a month, so a failed or interrupted run can simply be repeated.")
-    @ApiResponse(responseCode = "200", description = "The run finished")
+    @ApiResponse(responseCode = "200", description = "Run summary; zero credits means no deposits were credited")
     @ApiResponse(responseCode = "400", description = "Invalid date (TD-1000, TD-1001, TD-1006)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemResponse.class)))
     @ApiResponse(responseCode = "409", description = "Another balance update is in progress (TD-1007)",

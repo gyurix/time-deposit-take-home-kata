@@ -29,7 +29,8 @@ import java.util.List;
 @Configuration(proxyBeanMethods = false)
 @RegisterReflectionForBinding(ProblemResponse.class)
 @ImportRuntimeHints(OpenApiConfiguration.JacksonMixinHints.class)
-@OpenAPIDefinition(info = @Info(title = "Time Deposit API", version = "1.0"), servers = @Server(url = "/"))
+@OpenAPIDefinition(info = @Info(title = "Time Deposit API", version = "1.0",
+        description = "The Problem schema lists every error code."), servers = @Server(url = "/"))
 public class OpenApiConfiguration implements WebMvcConfigurer {
 
     private final boolean documentationServed;

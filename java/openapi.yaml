@@ -1,5 +1,6 @@
 openapi: 3.1.0
 info:
+  description: The Problem schema lists every error code.
   title: Time Deposit API
   version: "1.0"
 servers:
@@ -63,7 +64,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BalanceUpdate"
-          description: The run finished
+          description: Run summary; zero credits means no deposits were credited
         "400":
           content:
             application/problem+json:
@@ -112,16 +113,28 @@ components:
           format: int32
           description: Deposits this run credited
           example: 2
+        interestAdded:
+          type: string
+          format: decimal
+          description: Total interest added by this run
+          example: "6172.84"
         rejectedDeposits:
           type: integer
           format: int32
           description: Due deposits whose new balance the database rejected; they
             stay due and are logged
           example: 0
+        skippedChangedDeposits:
+          type: integer
+          format: int32
+          description: Due deposits skipped because their stored state changed
+          example: 0
       required:
       - asOfDate
       - creditedDeposits
+      - interestAdded
       - rejectedDeposits
+      - skippedChangedDeposits
     Problem:
       type: object
       description: An RFC 9457 problem detail extended with the service's own error
@@ -129,6 +142,16 @@ components:
       properties:
         code:
           type: string
+          enum:
+          - TD-1000
+          - TD-1001
+          - TD-1002
+          - TD-1003
+          - TD-1004
+          - TD-1006
+          - TD-1007
+          - TD-5000
+          - TD-5001
           example: TD-1001
         detail:
           type: string

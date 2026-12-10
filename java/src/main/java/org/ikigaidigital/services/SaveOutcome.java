@@ -1,8 +1,10 @@
 package org.ikigaidigital.services;
 
-public record SaveOutcome(int saved, int rejected) {
+import java.math.BigDecimal;
+
+public record SaveOutcome(int saved, int rejected, BigDecimal interestAdded) {
 
     public SaveOutcome plus(SaveOutcome other) {
-        return new SaveOutcome(saved + other.saved, rejected + other.rejected);
+        return new SaveOutcome(saved + other.saved, rejected + other.rejected, interestAdded.add(other.interestAdded));
     }
 }

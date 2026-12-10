@@ -41,6 +41,8 @@ public class TimeDepositService {
         long started = System.nanoTime();
         int credited = 0;
         int rejected = 0;
+        int skipped = 0;
+        BigDecimal interestAdded = BigDecimal.ZERO;
         int afterId = 0;
         List<TimeDeposit> batch;
         do {
@@ -50,12 +52,14 @@ public class TimeDepositService {
                 SaveOutcome outcome = repository.saveCredits(credits);
                 credited += outcome.saved();
                 rejected += outcome.rejected();
-                warnAboutConcurrentChanges(credits.size() - outcome.saved() - outcome.rejected(), asOfDate);
+                skipped += credits.size() - outcome.saved() - outcome.rejected();
+                interestAdded = interestAdded.add(outcome.interestAdded());
             }
             if (!batch.isEmpty()) {
                 afterId = batch.getLast().getId();
             }
         } while (batch.size() == batchSize);
+        warnAboutConcurrentChanges(skipped, asOfDate);
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
         if (rejected > 0) {
             log.error("Balance update as of {} credited {} deposits and rejected {} in {} ms",
@@ -63,7 +67,7 @@ public class TimeDepositService {
         } else {
             log.info("Balance update as of {} credited {} deposits in {} ms", asOfDate, credited, elapsedMillis);
         }
-        return new BalanceUpdate(asOfDate, credited, rejected);
+        return new BalanceUpdate(asOfDate, credited, rejected, skipped, interestAdded);
     }
 
     private List<BalanceCredit> credit(List<TimeDeposit> deposits, LocalDate asOfDate) {

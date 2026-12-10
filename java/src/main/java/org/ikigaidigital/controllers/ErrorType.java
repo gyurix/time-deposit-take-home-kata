@@ -13,7 +13,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.MissingRequestValueException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.net.URI;
@@ -28,7 +27,6 @@ public enum ErrorType {
     METHOD_NOT_ALLOWED("TD-1003", HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed",
             "The HTTP method is not supported by this resource"),
     NOT_ACCEPTABLE("TD-1004", HttpStatus.NOT_ACCEPTABLE, "Not acceptable", "Responses are only available as JSON"),
-    MISSING_VALUE("TD-1005", HttpStatus.BAD_REQUEST, "Missing value", "A required request header or parameter is missing"),
     AS_OF_DATE_IN_FUTURE("TD-1006", HttpStatus.BAD_REQUEST, "As-of date in the future",
             "The as-of date must not be after today in the bank's time zone"),
     BALANCE_UPDATE_IN_PROGRESS("TD-1007", HttpStatus.CONFLICT, "Balance update in progress",
@@ -49,7 +47,6 @@ public enum ErrorType {
     static ErrorType of(Exception exception) {
         return switch (exception) {
             case TypeMismatchException _ -> INVALID_PARAMETER;
-            case MissingRequestValueException _ -> MISSING_VALUE;
             case NoResourceFoundException _ -> RESOURCE_NOT_FOUND;
             case HttpRequestMethodNotSupportedException _ -> METHOD_NOT_ALLOWED;
             case HttpMediaTypeNotAcceptableException _ -> NOT_ACCEPTABLE;

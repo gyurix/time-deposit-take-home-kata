@@ -24,7 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 class ApplicationIT {
 
-
     private static final PostgreSQLContainer postgres = TestPostgres.withApplicationRole();
     private static final HttpClient client = HttpClient.newHttpClient();
     private static AppProcess app;
@@ -57,14 +56,16 @@ class ApplicationIT {
     void servesTheDemoDepositsAndCreditsTheDueOnesOnce() throws Exception {
         HttpResponse<String> deposits = send(HttpRequest.newBuilder(app.uri("/time-deposits")));
         assertThat(deposits.statusCode()).isEqualTo(200);
-        assertThat(deposits.body()).contains("\"planType\":\"basic\"", "\"planType\":\"student\"", "\"balance\":\"1234567.00\"",
+        assertThat(deposits.body()).contains("\"planType\":\"basic\"", "\"planType\":\"student\"", "\"planType\":\"gold\"", "\"balance\":\"1234567.00\"",
                 "\"amount\":\"5000.00\"");
 
         HttpResponse<String> update = send(post("/time-deposits/balance-updates"));
         assertThat(update.statusCode()).isEqualTo(200);
-        assertThat(update.body()).contains("\"creditedDeposits\":3", "\"rejectedDeposits\":0");
+        assertThat(update.body()).contains("\"creditedDeposits\":3", "\"rejectedDeposits\":0",
+                "\"interestAdded\":\"3174.64\"", "\"skippedChangedDeposits\":0");
 
-        assertThat(send(post("/time-deposits/balance-updates")).body()).contains("\"creditedDeposits\":0");
+        assertThat(send(post("/time-deposits/balance-updates")).body())
+                .contains("\"creditedDeposits\":0", "\"interestAdded\":\"0.00\"");
     }
 
     @Test

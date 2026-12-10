@@ -140,11 +140,13 @@ class TimeDepositApiTest {
     }
 
     @Test
-    void reportsTheCreditedDeposits() {
+    void reportsCreditsIncludingTheExactInterestAndSameMonthNoOp() {
         assertThat(updateBalances("2024-02-16")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"asOfDate": "2024-02-16", "creditedDeposits": 2, "rejectedDeposits": 0}""");
+                {"asOfDate": "2024-02-16", "creditedDeposits": 2, "interestAdded": "6172.84",
+                 "rejectedDeposits": 0, "skippedChangedDeposits": 0}""");
         assertThat(updateBalances("2024-02-20")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"asOfDate": "2024-02-20", "creditedDeposits": 0, "rejectedDeposits": 0}""");
+                {"asOfDate": "2024-02-20", "creditedDeposits": 0, "interestAdded": "0.00",
+                 "rejectedDeposits": 0, "skippedChangedDeposits": 0}""");
     }
 
     @Test
@@ -205,7 +207,7 @@ class TimeDepositApiTest {
                 deposit.getLastInterestAppliedDate(), deposit.getBalance(), new BigDecimal("1235595.81"),
                 LocalDate.of(2024, 2, 16))));
 
-        assertThat(outcome).isEqualTo(new SaveOutcome(0, 0));
+        assertThat(outcome).isEqualTo(new SaveOutcome(0, 0, BigDecimal.ZERO));
         assertThat(balances()).startsWith("1234567.00 2024-02-10,");
     }
 
@@ -218,7 +220,7 @@ class TimeDepositApiTest {
                 deposit.getLastInterestAppliedDate(), deposit.getBalance(), new BigDecimal("1235595.81"),
                 LocalDate.of(2024, 2, 16))));
 
-        assertThat(outcome).isEqualTo(new SaveOutcome(0, 0));
+        assertThat(outcome).isEqualTo(new SaveOutcome(0, 0, BigDecimal.ZERO));
         assertThat(balances()).startsWith("1233567.00 -,");
         assertThat(updateBalances("2024-02-16")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                 {"creditedDeposits": 2}""");
@@ -231,7 +233,8 @@ class TimeDepositApiTest {
         insertDeposit("basic", "100.00");
 
         assertThat(updateBalances("2024-02-16")).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"asOfDate": "2024-02-16", "creditedDeposits": 3, "rejectedDeposits": 1}""");
+                {"asOfDate": "2024-02-16", "creditedDeposits": 3, "interestAdded": "6172.92",
+                 "rejectedDeposits": 1, "skippedChangedDeposits": 0}""");
 
         assertThat(balances()).endsWith("99999999999999999.99 -, 100.08 2024-02-16");
         assertThat(output.getOut()).contains("ERROR", "Deposit 5 could not be credited", "numeric field overflow",
@@ -282,6 +285,9 @@ class TimeDepositApiTest {
         assertThat(generated)
                 .as("openapi.yaml is out of date; regenerate it with ./mvnw test -Dtest=TimeDepositApiTest -Dopenapi.update=true")
                 .isEqualTo(Files.readString(CONTRACT));
+        assertThat(generated.lines().map(String::strip).filter(line -> line.startsWith("- TD-"))
+                .map(line -> line.substring(2)))
+                .containsExactlyInAnyOrderElementsOf(Arrays.stream(ErrorType.values()).map(ErrorType::getCode).toList());
     }
 
     @ParameterizedTest(name = "{0} {1} accepting {2} -> {3} {4}")

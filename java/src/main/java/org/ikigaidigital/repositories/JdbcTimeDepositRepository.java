@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -60,34 +61,39 @@ public class JdbcTimeDepositRepository implements TimeDepositRepository {
     @Override
     public SaveOutcome saveCredits(List<BalanceCredit> credits) {
         try {
-            return new SaveOutcome(update(credits), 0);
+            return update(credits);
         } catch (DataIntegrityViolationException exception) {
             if (credits.size() == 1) {
                 log.error("Deposit {} could not be credited", credits.getFirst().depositId(), exception);
-                return new SaveOutcome(0, 1);
+                return new SaveOutcome(0, 1, BigDecimal.ZERO);
             }
             int middle = credits.size() / 2;
             return saveCredits(credits.subList(0, middle)).plus(saveCredits(credits.subList(middle, credits.size())));
         }
     }
 
-    private int update(List<BalanceCredit> credits) {
+    private SaveOutcome update(List<BalanceCredit> credits) {
         return jdbc.sql("""
-                        UPDATE "timeDeposits" d
-                        SET "balance" = c."balance", "lastInterestAppliedDate" = c."lastInterestAppliedDate"
-                        FROM unnest(?::INTEGER[], ?::NUMERIC[], ?::DATE[], ?::DATE[], ?::NUMERIC[])
-                                 AS c("id", "balance", "lastInterestAppliedDate", "previousLastInterestAppliedDate",
-                                      "previousBalance")
-                        WHERE d."id" = c."id"
-                          AND d."lastInterestAppliedDate" IS NOT DISTINCT FROM c."previousLastInterestAppliedDate"
-                          AND d."balance" = c."previousBalance\"""")
+                        WITH credited AS (
+                            UPDATE "timeDeposits" d
+                            SET "balance" = c."balance", "lastInterestAppliedDate" = c."lastInterestAppliedDate"
+                            FROM unnest(?::INTEGER[], ?::NUMERIC[], ?::DATE[], ?::DATE[], ?::NUMERIC[])
+                                     AS c("id", "balance", "lastInterestAppliedDate", "previousLastInterestAppliedDate",
+                                          "previousBalance")
+                            WHERE d."id" = c."id"
+                              AND d."lastInterestAppliedDate" IS NOT DISTINCT FROM c."previousLastInterestAppliedDate"
+                              AND d."balance" = c."previousBalance"
+                            RETURNING d."balance" - c."previousBalance" AS interest
+                        )
+                        SELECT count(*) AS saved, coalesce(sum(interest), 0) AS interest_added FROM credited""")
                 .params(credits.stream().mapToInt(BalanceCredit::depositId).toArray(),
                         credits.stream().map(credit -> credit.balance().toPlainString()).toArray(String[]::new),
                         credits.stream().map(credit -> credit.lastInterestAppliedDate().toString()).toArray(String[]::new),
                         credits.stream().map(BalanceCredit::previousLastInterestAppliedDate)
                                 .map(date -> Objects.toString(date, null)).toArray(String[]::new),
                         credits.stream().map(credit -> credit.previousBalance().toPlainString()).toArray(String[]::new))
-                .update();
+                .query((rs, _) -> new SaveOutcome(rs.getInt("saved"), 0, rs.getBigDecimal("interest_added")))
+                .single();
     }
 
     private static final class DepositAssembler implements RowCallbackHandler {

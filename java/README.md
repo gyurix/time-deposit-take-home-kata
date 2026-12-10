@@ -70,8 +70,22 @@ GET returns all deposits. POST's optional `date` is
 are rejected. A past date changes eligibility, not the balance used for the calculation. One run considers
 only the supplied month; it does not fill missed months.
 
+First POST against the fresh seeded demo (date shown as an example):
+
+```json
+{"asOfDate":"2026-12-10","creditedDeposits":3,"interestAdded":"3174.64","rejectedDeposits":0,"skippedChangedDeposits":0}
+```
+
+- `interestAdded` is the exact sum of the balance increases saved by this call, in the same units as the balances.
+- Zero credits with no rejected or skipped deposits means nothing qualified: there were no deposits, they had
+  already been credited for that month or a later month, or they did not earn interest on that date.
+- A `200` with rejections or skips is a partial result. Inspect the logs, resolve the reported problems and
+  retry with the same date; already credited deposits will not be credited again.
+- GET displays all withdrawals and current balances. It is not paginated; very large tables produce large responses.
+
 ## Errors
 
+The [OpenAPI Problem schema](openapi.yaml) lists every application error code, including routing errors.
 Application-handled HTTP errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 (`application/problem+json`) with the service's own code, for example:
 
@@ -88,7 +102,6 @@ Application-handled HTTP errors use [RFC 9457](https://www.rfc-editor.org/rfc/rf
 | `TD-1002` | 404 | Unknown path |
 | `TD-1003` | 405 | Unsupported method (the `Allow` header names the supported ones) |
 | `TD-1004` | 406 | The client does not accept JSON |
-| `TD-1005` | 400 | Missing required request value |
 | `TD-1006` | 400 | As-of date after today |
 | `TD-1007` | 409 | Another balance update is running |
 | `TD-5000` | 500, or the error's own 5xx | Unexpected error |
@@ -125,18 +138,15 @@ configuration hands it the migrations, found through Spring, instead.
 
 1. Tries to take a PostgreSQL advisory lock on its own connection. If another update holds it, the attempt
    returns `409` without waiting for that lock.
-2. Reads the deposits not credited on or after the as-of date in batches by ascending `id` (keyset pagination).
-   The database excludes deposits credited on or after the as-of date before applying the plan's policy.
+2. Reads deposits in ascending `id` batches, excluding rows already credited on or after the as-of date.
 3. Lets the calculator credit each deposit that its plan's `InterestPolicy` says is due (by default: not yet
    credited in the as-of month or later).
 4. Writes each batch with one `UPDATE ... FROM unnest(...)`, which commits on its own. The statement only updates a
    deposit whose `lastInterestAppliedDate` and `balance` still match the values that were read. Rows skipped
-   because either changed are logged, not included in the response counts, and can be picked up on a later
-   run if still eligible.
+   because either changed are counted separately and can be picked up on a later run if still eligible.
 5. On a database data-integrity error, splits the batch until it isolates and logs the rejected deposits. Other
    errors stop the run; previous batches stay committed. Rerunning the same date skips already credited deposits.
-6. Returns `asOfDate`, `creditedDeposits`, and `rejectedDeposits`. A `200` can still include rejected deposits;
-   check the logs before retrying.
+6. Reports only credits saved by this call, their total interest, and separate counts for rejections and changed rows.
 
 ## Interest rules
 

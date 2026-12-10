@@ -38,16 +38,22 @@ below are **API-equivalent estimates**, not invoiced charges or subscription fee
 
 Public standard rates at the time of this snapshot (USD per million tokens):
 
-| Model | Uncached input | 1-hour cache write | Cache read | Output |
+| Model | Ordinary input | Cache write | Cache read | Output |
 |---|---:|---:|---:|---:|
-| [Claude Opus 5.5](https://platform.claude.com/docs/en/about-claude/pricing#model-pricing) | $4.00 | $8.00 | $0.20 | $20.00 |
-| Claude Sonnet 5.5 | $2.00 | $4.00 | $0.10 | $10.00 |
-| Claude Fable 5.2 | $8.00 | $16.00 | $0.20 | $40.00 |
-| [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing) | $2.00 | — | $0.10 | $10.00 |
+| [Claude Opus 5.5](https://platform.claude.com/docs/en/about-claude/pricing#model-pricing) | $4.00 | $8.00 (1h) | $0.20 | $20.00 |
+| Claude Sonnet 5.5 | $2.00 | $4.00 (1h) | $0.10 | $10.00 |
+| Claude Fable 5.2 | $8.00 | $16.00 (1h) | $0.20 | $40.00 |
+| [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing) | $2.00 | $2.50 (30m) / $5.00 (12h) | $0.10 | $10.00 |
 
-Cache reads are reused input tokens. All recorded Claude cache writes used one-hour retention. Sol had no
-recorded cache writes; no recorded Sol request crossed the long-context threshold. Sol output includes
-reasoning tokens. Cost totals are calculated before rounding to cents.
+Cache reads are reused input tokens. All recorded Claude cache writes used one-hour retention. The Codex
+logs report `cache_write_input_tokens: 0` for all 172 Sol requests in this snapshot, despite recording
+cache reads. They do not establish how many tokens were written or for how long. Sol cache writes are
+therefore shown as **not measured**, not as a confirmed zero. Sol's “Other input” includes all non-read
+input; the estimates price it at the ordinary input rate and omit any separate cache-write premium. The
+cache-write total includes only the measured Claude writes.
+
+No logged Sol request crossed the long-context threshold. Sol output includes reasoning tokens.
+Cost totals are calculated before rounding to cents.
 
 A **turn** is one user message in the seven T3 Code project threads, including replies sent during an
 active run. A **request** here has a provider usage record: one per distinct Claude message ID or Codex
@@ -59,12 +65,12 @@ requests logged by that cutoff; later requests in that turn are not included.
 
 ### Usage by model
 
-| Model | Requests | Uncached input | Cache writes | Cache reads | Output | Total tokens | Est. API cost |
+| Model | Requests | Other input | Measured cache writes | Cache reads | Output | Total tokens | Est. API cost |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Claude Opus 5.5 | 1,191 | 2,398 | 2,778,183 | 221,554,590 | 1,253,615 | 225,588,786 | $91.62 |
 | Claude Sonnet 5.5 | 124 | 248 | 403,501 | 17,973,078 | 111,252 | 18,488,079 | $4.52 |
 | Claude Fable 5.2 | 22 | 44 | 198,771 | 3,046,829 | 55,873 | 3,301,517 | $6.02 |
-| GPT-6.2 Sol | 172 | 381,384 | 0 | 14,255,616 | 97,902 | 14,734,902 | $3.17 |
+| GPT-6.2 Sol | 172 | 381,384 | Not measured | 14,255,616 | 97,902 | 14,734,902 | $3.17 |
 | **Total** | 1,509 | 384,074 | 3,380,455 | 256,830,113 | 1,518,642 | 262,113,284 | $105.33 |
 
 ### Usage by phase
